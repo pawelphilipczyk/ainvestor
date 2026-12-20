@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, it } from 'node:test'
 import { assetHref } from '../../lib/remix-assets.ts'
 import {
 	approvedSessionCookie,
+	pendingSessionCookie,
 	resetTestSessionCookieJar,
+	seedTestSessionCookie,
 	testSessionFetch,
 } from '../../lib/test-session-fetch.ts'
 import {
@@ -836,5 +838,116 @@ IBTA LN ETF;GBR-LSE;4087.48;PLN`
 		assert.match(body, /rmx:f:/)
 		assert.match(body, /"name":"portfolio-list"/)
 		assert.match(body, /Your Holdings/)
+	})
+})
+
+// A pending session has no store to write to. The page keeps these forms off,
+// so only a hand-built request gets here — it must be refused in the same
+// shapes as every other portfolio failure, and leave the stored holdings
+// alone. Only the GET side is pinned elsewhere (`require-approved-session.test.ts`).
+describe('Portfolio writes from a session pending approval', () => {
+	const pendingMessage =
+		'Account pending approval — a portfolio cannot be saved yet.'
+
+	function postPortfolio(form: FormData, accept?: string) {
+		return testSessionFetch(
+			new Request('http://localhost/portfolio', {
+				method: 'POST',
+				body: form,
+				...(accept ? { headers: { Accept: accept } } : {}),
+			}),
+		)
+	}
+
+	function vtiBuyForm() {
+		return portfolioBuyForm({
+			instrumentTicker: 'VTI',
+			value: '1000',
+			currency: 'USD',
+		})
+	}
+
+	async function approvedListBody() {
+		seedTestSessionCookie(await approvedSessionCookie())
+		const response = await testSessionFetch(
+			'http://localhost/fragments/portfolio-list',
+		)
+		return response.text()
+	}
+
+	beforeEach(async () => {
+		await seedGuestCatalog()
+	})
+
+	it('refuses a trade with 422 JSON when Accept is JSON, saving nothing', async () => {
+		seedTestSessionCookie(await pendingSessionCookie())
+		const response = await postPortfolio(vtiBuyForm(), 'application/json')
+
+		assert.equal(response.status, 422)
+		const data = (await response.json()) as { error?: string }
+		assert.equal(data.error, pendingMessage)
+		assert.doesNotMatch(await approvedListBody(), /data-holding-id=/)
+	})
+
+	it('refuses a trade with a 422 list fragment when Accept is text/html', async () => {
+		seedTestSessionCookie(await pendingSessionCookie())
+		const response = await postPortfolio(vtiBuyForm(), 'text/html')
+
+		assert.equal(response.status, 422)
+		assert.match(response.headers.get('content-type') ?? '', /text\/html/)
+		assert.match(await response.text(), /a portfolio cannot be saved yet/)
+	})
+
+	it('refuses a trade with a redirect and flash message otherwise', async () => {
+		seedTestSessionCookie(await pendingSessionCookie())
+		const response = await postPortfolio(vtiBuyForm())
+
+		assert.equal(response.status, 302)
+		assert.equal(response.headers.get('location'), '/portfolio')
+		const page = await testSessionFetch('http://localhost/portfolio')
+		assert.match(await page.text(), /a portfolio cannot be saved yet/)
+	})
+
+	it('refuses a CSV import with 422 JSON when Accept is JSON, saving nothing', async () => {
+		seedTestSessionCookie(await pendingSessionCookie())
+		const form = new FormData()
+		form.set('portfolioIntent', 'import')
+		form.set(
+			'portfolioCsvPaste',
+			`Papier;Giełda;Wartość;Waluta
+IBTA LN ETF;GBR-LSE;4087.48;PLN`,
+		)
+		const response = await postPortfolio(form, 'application/json')
+
+		assert.equal(response.status, 422)
+		const data = (await response.json()) as { error?: string }
+		assert.equal(data.error, pendingMessage)
+		assert.doesNotMatch(await approvedListBody(), /IBTA LN ETF/)
+	})
+
+	it('answers a delete with a silent redirect and removes nothing', async () => {
+		await postPortfolio(vtiBuyForm())
+		const seeded = (await approvedListBody()).match(
+			/data-holding-id="([a-f0-9-]+)"/,
+		)
+		assert.ok(seeded, 'expected the approved session to seed a holding')
+		const id = seeded[1]
+
+		seedTestSessionCookie(await pendingSessionCookie())
+		const deleteForm = new FormData()
+		deleteForm.set('_method', 'DELETE')
+		const response = await testSessionFetch(
+			new Request(`http://localhost/portfolio/${id}`, {
+				method: 'POST',
+				body: deleteForm,
+			}),
+		)
+
+		assert.equal(response.status, 302)
+		assert.equal(response.headers.get('location'), '/portfolio')
+		assert.match(
+			await approvedListBody(),
+			new RegExp(`data-holding-id="${id}"`),
+		)
 	})
 })

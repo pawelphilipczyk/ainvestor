@@ -4,8 +4,8 @@ Worked by the **Test health sweep** Routine (weekly, Wednesdays 22:00 UTC),
 alongside the gap backlog in the same run. Process, statuses and the rules a
 run must obey: `docs/TEST_HEALTH.md`.
 
-**Next area to sweep:** 4 — `app/features/portfolio`
-**Last swept:** 2026-11-22 (`app/features/guidelines` — two items proposed, one weak)
+**Next area to sweep:** 5 — `app/lib`
+**Last swept:** 2026-12-21 (`app/features/portfolio` — two items proposed, one weak)
 
 ---
 
@@ -62,7 +62,9 @@ maintain every run.
 `generate-advice.test.ts:120-122` (`saved === true`, `savedAt` is a number, `writes.length === 1`) are a strict subset of `:217-219` in "saves to the mode-specific file". Only those three lines are redundant; the rest of `:108` is unique. Trimming them is a tidy-up, low value.
 
 ### OV-010 — accepted-model forwarding pinned twice in the advice route test (weak)
-**Status:** `approved` · **Proposed:** 2026-10-30 · **Approved:** 2026-10-31 (evidence re-checked) · **Area:** `app/features/advice`
+**Status:** `done` · **Proposed:** 2026-10-30 · **Approved:** 2026-10-31 (evidence re-checked) · **Acted:** 2026-12-21 · **Area:** `app/features/advice` · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/281
+
+**Action taken:** evidence re-checked (both cases unchanged, at `advice.test.ts:914` and `:947`). Merged rather than deleted, the same way as OV-008: one case, "passes each accepted advice model to the OpenAI client and lists the newest flagship first", loops over `gpt-5.6-luna` and `gpt-6.1-sol` with one stub and keeps the option-ordering assertion.
 
 `advice.test.ts:914` (gpt-5.6-luna) and `:947` (gpt-6.1-sol) have identical setup (stub client capturing `params.model`, POST `buy_next`, `cashAmount=100`) and assert status 200, captured model equals input, and `value="<model>"` in the body. `:947` adds only the option-ordering assertion. Same shape as OV-008. **Triage question:** does `:947` deliberately guard that gpt-6.1-sol stays accepted? If so, merge into a loop over accepted models plus the ordering assertion. (`advice-openai.test.ts:66` is the unit-layer pin; judged layered, not proposed.)
 
@@ -72,21 +74,33 @@ maintain every run.
 `app/features/catalog/lib.test.ts:851` ("parseBankJsonForImport merges first duplicate in paste and skips later duplicate") asserts `entries.length === 1`, `skippedRowDiagnostics.length === 1` and `skippedRowDiagnostics[0].index === 2` for `{data:[row,row]}`. `lib.test.ts:755` ("import parse keeps first duplicate merge key in paste and skips later row") asserts the same three things for two rows sharing a merge key, plus that the first description wins. `:851` is a strict subset. **Triage question:** is `:851` deliberately the identical-row case (vs. same key, different fields)? If not, delete it.
 
 ### OV-012 — pending-approval guideline writes pinned in two files
-**Status:** `proposed` · **Proposed:** 2026-11-22 · **Area:** `app/features/guidelines`
+**Status:** `approved` · **Proposed:** 2026-11-22 · **Approved:** 2026-12-21 (evidence re-checked; lib block is now `require-approved-session.test.ts:122-162`, cases at `:144`/`:153`; its comment at `:123-124` leans towards the "deliberate `addInstrument`" fork of the triage question, so prefer moving it over deleting it) · **Area:** `app/features/guidelines`
 
 `app/lib/require-approved-session.test.ts:122-167` ("guideline writes from a session pending approval", added for GAP-031 in PR #276) repeats what `app/features/guidelines/guidelines.test.ts:974-1045` already pinned (PR #269). Both reach the same guard (`persistGuideline` → `!sessionHasDataRepo` → `guidelinesRequiresApprovalResponse`, `app/features/guidelines/index.ts:286-307,354-359`). `require-approved-session.test.ts:143` (422 JSON, `error` matches `/approv/i`) is a strict subset of `guidelines.test.ts:995` (422, exact message); `:152` (302 to `/guidelines`) is a strict subset of `guidelines.test.ts:1011` (which also checks the flash). The lib copy goes through `addInstrument` (needs a catalog seed) rather than `addAssetClass`. **Triage question:** is the lib copy deliberately guarding that `addInstrument` passes its catalog check before hitting the approval guard? If yes, move it into the guidelines block as one `addInstrument` JSON case; if not, delete the lib block.
 
 ### OV-013 — guidelines delete-dialog markup asserted twice
-**Status:** `proposed` · **Proposed:** 2026-11-22 · **Area:** `app/features/guidelines`
+**Status:** `approved` · **Proposed:** 2026-11-22 · **Approved:** 2026-12-21 (evidence re-checked; now `:839-853` vs `:505-510`) · **Area:** `app/features/guidelines`
 
 `guidelines.test.ts:839-851` ("guidelines list delete uses dialog confirmation pattern") runs three regexes (`<dialog…id="guideline-delete-dialog-`, `data-dialog-id=…`, the remove button with `value="delete"`) identical to `:503-508` inside `:475` ("guidelines list fragment shows read-only target, hidden edit form, and delete dialog"). `:839` fetches `/guidelines` (which renders the same list fragment) instead of `/fragments/guidelines-list`, and asserts nothing else. **Triage question:** is `:839` meant to prove the dialog survives the full-page render path? If not, delete it.
 
 ### OV-014 — `addInstrument` redirect case is a subset of the save case (weak)
-**Status:** `proposed` · **Proposed:** 2026-11-22 · **Area:** `app/features/guidelines`
+**Status:** `approved` · **Proposed:** 2026-11-22 · **Approved:** 2026-12-21 (evidence re-checked; `:446` now uses the comma-decimal `'12,5'` input, still a strict superset of `:193`'s checks) · **Area:** `app/features/guidelines`
 
 `guidelines.test.ts:193` ("addInstrument adds a guideline and redirects") asserts only 302 and `location: /guidelines?tab=instrument`; `:446` makes the same two checks (`:450-454`) and then confirms the value was saved. Strict subset, but it is the plain happy path — low-value tidy-up.
 
 **Compared this run, not overlap:** flash vs JSON vs HTML variants of the duplicate/over-cap/schema errors (different response shapes); `:463` vs `:627` (page after redirect vs fragment); `:817` vs `:567`; the three Frame-markup cases `:936,:943,:953`; `:170` vs `number-input.test.ts`; browser form/dialog/tab cases (client-only behaviour). The no-JS `?tab=` browser case stays out per RJ-004.
+
+### OV-015 — sell-validation 422 cases repeat the buy-validation 422 cases
+**Status:** `proposed` · **Proposed:** 2026-12-21 · **Area:** `app/features/portfolio`
+
+`portfolio.test.ts:611` ("returns 422 JSON when sell validation fails with Accept: application/json") and `:576` ("returns 422 HTML list fragment when sell validation fails with Accept: text/html") reach the same `parseSafe(PortfolioOperationSchema)` failure → `portfolioValidationFailureResponse(context, t('errors.portfolio.addInvalid'))` (`portfolio-operation-form/index.ts:199-205`) as the buy cases `:702` and `:723`, before any sell-specific logic runs. `:611` asserts 422 plus `/operation \(Buy or Sell\)/` (a strict subset of `:702`'s longer regex); `:576` and `:723` assert the identical four things (422, text/html, `/operation \(Buy or Sell\)/`, `/Your Holdings/`). The sell cases seed a VTI holding but never assert it appears; the "non-positive sell is rejected" rule is the unit pin at `app/lib/portfolio-operations.test.ts:49`. **Triage question:** should the sell cases prove the 422 fragment still lists the seeded holding? If yes, add `/VTI/` to `:576` (and keep both); if not, delete `:576` and `:611`.
+
+### OV-016 — "adds ETF with PLN currency" is nearly a subset of the list-fragment case (weak)
+**Status:** `proposed` · **Proposed:** 2026-12-21 · **Area:** `app/features/portfolio`
+
+`portfolio.test.ts:181` (buy VTI/1000/PLN, POST 302, then `/fragments/portfolio-list` 200 with `/VTI/` and `/PLN/`) uses the same input and fetch as `:766` ("GET /fragments/portfolio-list returns ETF list HTML fragment"), which asserts 200, VTI, PLN plus the trade-focus attributes. The POST 302 check is pinned at `:246-247`. **Triage question:** is `:181` meant to pin PLN specifically rather than "currency round-trips"? If not, delete it.
+
+**Compared this run, not overlap:** `:392`/`:543` vs `portfolio-operations.test.ts:82,152` (route vs unit layer); `:215` vs `:234` (`:215` pins the catalog ticker→name lookup); `:257`/`:279`/`:309` (paste vs upload vs HTML response); `:331`/`:351`/`:368` and `:680`/`:702`/`:723` (different response shapes); `:163` vs `:812`, `:789` vs `:801`, `:812` vs `:833`; all five `portfolio-forms.browser.ts` cases (client-only frame/no-navigation/reset behaviour).
 
 ## Rejected
 

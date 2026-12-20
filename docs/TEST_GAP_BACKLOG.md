@@ -4,8 +4,8 @@ Worked by the **Test health sweep** Routine (weekly, Wednesdays 22:00 UTC),
 alongside the overlap backlog in the same run. Process, statuses and the
 rules a run must obey: `docs/TEST_HEALTH.md`.
 
-**Next area to sweep:** 8 — `mcp/tools`
-**Last swept:** 2026-11-22 (`mcp` core — five proposed, one test written for GAP-032)
+**Next area to sweep:** 1 — `app/features/advice`
+**Last swept:** 2026-12-21 (`mcp/tools` — four proposed, six earlier items re-checked still open, one test written for GAP-036)
 
 ---
 
@@ -52,7 +52,9 @@ the app swallowed the error. Suites that install `installFakeDataRepo` replace
 `portfolio-operation-form/index.ts:103-141` (`portfolioPersistenceFailureResponse`, `portfolioSaveFailureResponse`, trade catch ~:250), `index.ts:136` (import) and `:276-280` (delete): only `WriteConflictError` is pinned (`app/lib/store/web-concurrent-writes.test.ts:115`). The generic "Could not save your portfolio" is untested at route level. Test with `installFakeDataRepo({ failWritesWith: 500 })` (422 must not retry): 422 JSON / 422 fragment / 302 + flash, repo unchanged, no commits. Sibling of GAP-032.
 
 ### GAP-036 — portfolio: writes from a pending-approval session
-**Status:** `proposed` · **Proposed:** 2026-10-29 · **Area:** `app/features/portfolio` · **Priority:** high
+**Status:** `done` · **Proposed:** 2026-10-29 · **Acted:** 2026-12-21 · **Area:** `app/features/portfolio` · **Priority:** high · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/281
+
+**Action taken:** new `describe('Portfolio writes from a session pending approval')` in `portfolio.test.ts`: trade refused as 422 JSON (exact message) / 422 fragment / 302 + flash; CSV import refused as 422 JSON; delete answered with a silent 302. The JSON trade, import and delete cases then switch back to the approved session to prove nothing was written or removed. Checked against a local build with the trade guard removed: the three trade cases fail.
 
 `portfolio-operation-form/index.ts:209-213` (trade) and `index.ts:109-113` (import) return `requiresApproval`; delete's silent 302 at `index.ts:252-254`. Only GET is pinned (`require-approved-session.test.ts:93,104`). Test with `pendingSessionCookie()`: 422 JSON / 422 fragment / 302 + flash, delete 302, nothing written. Mirror of GAP-031.
 
@@ -505,7 +507,7 @@ module's four exported class constants (plain string-content assertions)
 closes it in one small test.
 
 ### GAP-016 — `getNavLinks()`'s "resolve at render time" rule is unpinned (sibling of `GAP-007`)
-**Status:** `done` · **Proposed:** 2026-09-17 · **Acted:** 2026-10-31 · **Area:** `app/components` · **PR:** (this sweep's PR)
+**Status:** `done` · **Proposed:** 2026-09-17 · **Acted:** 2026-10-31 · **Area:** `app/components` · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/279
 
 **Done:** added `getNavLinks locale resolution` to `app/components/layout/sidebar.test.ts`: labels under `runWithUiCopyContext({locale:'pl'})` vs. the default, hrefs identical. Verified it fails when a label is hardcoded in `sidebar-nav.ts`.
 
@@ -669,6 +671,30 @@ Flagged during the seed survey; each needs the same triage before becoming an it
 | `/health` | 2 | probably fine |
 
 ---
+
+### GAP-046 — `set_guideline` refusing a catalog fund of type `unknown`
+**Status:** `proposed` · **Proposed:** 2026-12-21 · **Area:** `mcp/tools` · **Priority:** medium
+
+`mcp/tools/guidelines.ts:162-166` refuses an instrument guideline whose catalog fund has no asset class (`type: 'unknown'`), pointing the model at `upsert_catalog_entry`. The phrase `no asset class for` appears in no test file. If the check broke, a target would be saved under an unknown asset class and skew buy-plan and guideline totals. A test would seed `{ ticker: 'X', type: 'unknown' }`, call `set_guideline({ kind: 'instrument', ticker: 'X', targetPct: 10 })`, and assert the rejection (`/no asset class.*upsert_catalog_entry/`) and that nothing was saved.
+
+### GAP-047 — `list_catalog`'s limit cap and default page size are effectively unpinned
+**Status:** `proposed` · **Proposed:** 2026-12-21 · **Area:** `mcp/tools` · **Priority:** medium
+
+`mcp/tools/catalog.ts:127-135` (`readLimit`: `MAX_LIMIT = 100`, `DEFAULT_LIMIT = 25`, flooring, a string `"10"`). The case named "caps the limit" (`catalog.test.ts:162`) uses a 3-row catalog, so it still passes with `Math.min(…, MAX_LIMIT)` removed; the `summarizeCatalogSearch` cases (`:97-153`) pass `limit` directly and skip `readLimit`. A test would seed 150 rows and assert `{ limit: 5000 }` returns 100 with `truncated: true`, `{}` returns 25, and `{ limit: '10' }` returns 10. The cap is what stops a large catalog flooding the model's context.
+
+### GAP-048 — `generate_advice` never receives `locale` through the tool
+**Status:** `proposed` · **Proposed:** 2026-12-21 · **Area:** `mcp/tools` · **Priority:** low
+
+`mcp/tools/generate-advice.ts:100,127-128` passes `locale` into `runWithUiCopyContext`; `generate-advice.test.ts` never sends `locale`. GAP-008 pinned `readUiLocaleArgument` in isolation, not that this handler forwards it. A test would call with `locale: 'pl'` and assert the stubbed completion request carries the Polish language instruction, and that `locale: 'de'` is rejected before any OpenAI call.
+
+### GAP-049 — `remove_holding` with no `id`
+**Status:** `proposed` · **Proposed:** 2026-12-21 · **Area:** `mcp/tools` · **Priority:** low
+
+`mcp/tools/portfolio.ts:277-279`; the text `get_portfolio reports the ids` appears in no test, and `portfolio.test.ts:657` covers only an unknown id. (The guideline sibling is pinned at `guidelines.test.ts:439`, but it is a separate branch.) A test would call `handler({})`, assert `/"id" is required/`, and assert nothing was written.
+
+**Re-checked this run, still open:** GAP-017 (`catalog-import.ts:61-65,70-73,111-114`), GAP-018 (`catalog.ts:265`), GAP-019 (`guidelines.ts:209-210`), GAP-020 (`generate-advice.ts:85-86`), GAP-021 (`portfolio.ts:147-148,162-170`), GAP-041 (no tool test does read → write → read).
+
+**Triaged this run and not proposed (already pinned):** refused writes from `record_operation`/`remove_holding`/catalog writes (`app/lib/etfs.test.ts:74-106`, `withConflictAdvice` non-conflict passthrough via `mcp/tools/guidelines.test.ts:398`); write conflicts on guideline/catalog writes (shared `withConflictAdvice`, `portfolio.test.ts:610-628`); `delete_catalog_entry` with no args or by id (shared `requireTickerOrId`/`findEntry` via `catalog.test.ts:248,259`, not-found `:447`); a bad `cashCurrency` in `generate_advice` (`buy-plan.test.ts:409,426,441`); `get_saved_advice` with an unreadable repo or bad mode (`saved-advice.test.ts:175,183,266`); `get_buy_plan` with a bad `cashAmount` or upstream failure (`buy-plan.test.ts:429,472`); unknown `type`/`kind`/`etfType` (`catalog.test.ts:381`, `guidelines.test.ts:380-395`).
 
 ### GAP-038 — `normalizeGuideline` drop branches and type guards
 **Status:** `proposed` · **Proposed:** 2026-10-30 · **Area:** `app/lib` · **Priority:** medium

@@ -911,7 +911,7 @@ describe('Advice', () => {
 		)
 	})
 
-	it('passes the selected advice model to the OpenAI client', async () => {
+	it('passes each accepted advice model to the OpenAI client and lists the newest flagship first', async () => {
 		const cookie = await signInWithDataRepo()
 		let capturedModel = ''
 		setAdviceClient({
@@ -925,60 +925,31 @@ describe('Advice', () => {
 			},
 		})
 
-		const form = new FormData()
-		form.set('cashAmount', '100')
-		form.set('adviceModel', 'gpt-5.6-luna')
-		form.set('analysisMode', 'buy_next')
+		for (const model of ['gpt-5.6-luna', 'gpt-6.1-sol']) {
+			capturedModel = ''
+			const form = new FormData()
+			form.set('cashAmount', '100')
+			form.set('adviceModel', model)
+			form.set('analysisMode', 'buy_next')
 
-		const response = await testSessionFetch(
-			new Request(adviceUrl('buy_next'), {
-				method: 'POST',
-				body: form,
-				headers: { Cookie: cookie },
-			}),
-		)
-		const body = await response.text()
+			const response = await testSessionFetch(
+				new Request(adviceUrl('buy_next'), {
+					method: 'POST',
+					body: form,
+					headers: { Cookie: cookie },
+				}),
+			)
+			const body = await response.text()
 
-		assert.equal(response.status, 200)
-		assert.equal(capturedModel, 'gpt-5.6-luna')
-		assert.match(body, /value="gpt-5.6-luna"/)
-	})
-
-	it('accepts the newer flagship gpt-6.1-sol and lists it first', async () => {
-		const cookie = await signInWithDataRepo()
-		let capturedModel = ''
-		setAdviceClient({
-			chat: {
-				completions: {
-					create: async (params: AdviceCompletionCreateParams) => {
-						capturedModel = params.model
-						return { choices: [{ message: { content: 'advice' } }] }
-					},
-				},
-			},
-		})
-
-		const form = new FormData()
-		form.set('cashAmount', '100')
-		form.set('adviceModel', 'gpt-6.1-sol')
-		form.set('analysisMode', 'buy_next')
-
-		const response = await testSessionFetch(
-			new Request(adviceUrl('buy_next'), {
-				method: 'POST',
-				body: form,
-				headers: { Cookie: cookie },
-			}),
-		)
-		const body = await response.text()
-
-		assert.equal(response.status, 200)
-		assert.equal(capturedModel, 'gpt-6.1-sol')
-		assert.match(body, /value="gpt-6.1-sol"/)
-		assert.ok(
-			body.indexOf('value="gpt-6.1-sol"') < body.indexOf('value="gpt-5.6-sol"'),
-			'the newer flagship is listed before the previous one',
-		)
+			assert.equal(response.status, 200, model)
+			assert.equal(capturedModel, model)
+			assert.match(body, new RegExp(`value="${model}"`))
+			assert.ok(
+				body.indexOf('value="gpt-6.1-sol"') <
+					body.indexOf('value="gpt-5.6-sol"'),
+				'the newer flagship is listed before the previous one',
+			)
+		}
 	})
 
 	it('labels the model select in the request locale, not the import-time default', async () => {
