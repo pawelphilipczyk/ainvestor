@@ -62,7 +62,7 @@ maintain every run.
 `generate-advice.test.ts:120-122` (`saved === true`, `savedAt` is a number, `writes.length === 1`) are a strict subset of `:217-219` in "saves to the mode-specific file". Only those three lines are redundant; the rest of `:108` is unique. Trimming them is a tidy-up, low value.
 
 ### OV-010 — accepted-model forwarding pinned twice in the advice route test (weak)
-**Status:** `done` · **Proposed:** 2026-10-30 · **Approved:** 2026-10-31 (evidence re-checked) · **Acted:** 2026-12-21 · **Area:** `app/features/advice` · **PR:** (this sweep's PR)
+**Status:** `done` · **Proposed:** 2026-10-30 · **Approved:** 2026-10-31 (evidence re-checked) · **Acted:** 2026-12-21 · **Area:** `app/features/advice` · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/281
 
 **Action taken:** evidence re-checked (both cases unchanged, at `advice.test.ts:914` and `:947`). Merged rather than deleted, the same way as OV-008: one case, "passes each accepted advice model to the OpenAI client and lists the newest flagship first", loops over `gpt-5.6-luna` and `gpt-6.1-sol` with one stub and keeps the option-ordering assertion.
 

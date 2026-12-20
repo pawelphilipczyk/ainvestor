@@ -52,7 +52,7 @@ the app swallowed the error. Suites that install `installFakeDataRepo` replace
 `portfolio-operation-form/index.ts:103-141` (`portfolioPersistenceFailureResponse`, `portfolioSaveFailureResponse`, trade catch ~:250), `index.ts:136` (import) and `:276-280` (delete): only `WriteConflictError` is pinned (`app/lib/store/web-concurrent-writes.test.ts:115`). The generic "Could not save your portfolio" is untested at route level. Test with `installFakeDataRepo({ failWritesWith: 500 })` (422 must not retry): 422 JSON / 422 fragment / 302 + flash, repo unchanged, no commits. Sibling of GAP-032.
 
 ### GAP-036 — portfolio: writes from a pending-approval session
-**Status:** `done` · **Proposed:** 2026-10-29 · **Acted:** 2026-12-21 · **Area:** `app/features/portfolio` · **Priority:** high · **PR:** (this sweep's PR)
+**Status:** `done` · **Proposed:** 2026-10-29 · **Acted:** 2026-12-21 · **Area:** `app/features/portfolio` · **Priority:** high · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/281
 
 **Action taken:** new `describe('Portfolio writes from a session pending approval')` in `portfolio.test.ts`: trade refused as 422 JSON (exact message) / 422 fragment / 302 + flash; CSV import refused as 422 JSON; delete answered with a silent 302. The JSON trade, import and delete cases then switch back to the approved session to prove nothing was written or removed. Checked against a local build with the trade guard removed: the three trade cases fail.
 
@@ -507,7 +507,7 @@ module's four exported class constants (plain string-content assertions)
 closes it in one small test.
 
 ### GAP-016 — `getNavLinks()`'s "resolve at render time" rule is unpinned (sibling of `GAP-007`)
-**Status:** `done` · **Proposed:** 2026-09-17 · **Acted:** 2026-10-31 · **Area:** `app/components` · **PR:** (this sweep's PR)
+**Status:** `done` · **Proposed:** 2026-09-17 · **Acted:** 2026-10-31 · **Area:** `app/components` · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/281
 
 **Done:** added `getNavLinks locale resolution` to `app/components/layout/sidebar.test.ts`: labels under `runWithUiCopyContext({locale:'pl'})` vs. the default, hrefs identical. Verified it fails when a label is hardcoded in `sidebar-nav.ts`.
 
