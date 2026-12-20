@@ -507,7 +507,7 @@ module's four exported class constants (plain string-content assertions)
 closes it in one small test.
 
 ### GAP-016 — `getNavLinks()`'s "resolve at render time" rule is unpinned (sibling of `GAP-007`)
-**Status:** `done` · **Proposed:** 2026-09-17 · **Acted:** 2026-10-31 · **Area:** `app/components` · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/281
+**Status:** `done` · **Proposed:** 2026-09-17 · **Acted:** 2026-10-31 · **Area:** `app/components` · **PR:** https://github.com/pawelphilipczyk/ainvestor/pull/279
 
 **Done:** added `getNavLinks locale resolution` to `app/components/layout/sidebar.test.ts`: labels under `runWithUiCopyContext({locale:'pl'})` vs. the default, hrefs identical. Verified it fails when a label is hardcoded in `sidebar-nav.ts`.
 
